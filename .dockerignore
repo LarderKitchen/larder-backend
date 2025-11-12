@@ -1,0 +1,8 @@
+node_modules
+.git
+test
+README.md
+CHANGELOG.md
+compose.yaml
+.github
+.env
