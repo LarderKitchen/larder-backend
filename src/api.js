@@ -5,6 +5,7 @@ import { migrate } from './migrate.js';
 import { getWeekSlot } from './menu.js';
 import { calculateOrderTotal } from './pricing.js';
 import { createPaymentsClient } from './payments.js';
+import { createOrdersQueue, enqueueOrder } from './queue.js';
 
 function parsePositiveInt(value) {
   const n = Number(value);
@@ -37,6 +38,8 @@ async function start() {
 
   const payments = createPaymentsClient(paymentsKey);
   logger.info({ key_id: payments.keyId }, 'payments: key loaded');
+
+  const ordersQueue = createOrdersQueue(process.env.REDIS_URL);
 
   const app = express();
   app.use(express.json());
@@ -183,6 +186,13 @@ async function start() {
         throw err;
       } finally {
         client.release();
+      }
+
+      if (ordersQueue) {
+        await enqueueOrder(ordersQueue, {
+          orderId: Number(createdOrder.id),
+          customerId,
+        });
       }
 
       res.status(201).json({
