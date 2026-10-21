@@ -71,6 +71,15 @@ async function start() {
   });
 
   logger.info('worker: started');
+
+  async function shutdown() {
+    await worker.close();
+    await pool.end();
+    process.exit(0);
+  }
+
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 }
 
 start().catch((err) => {

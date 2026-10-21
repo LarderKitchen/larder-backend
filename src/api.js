@@ -271,9 +271,22 @@ async function start() {
     }
   });
 
-  app.listen(port, () => {
+  const server = app.listen(port, () => {
     logger.info({ port }, 'api: listening');
   });
+
+  async function shutdown() {
+    server.close(async () => {
+      if (ordersQueue) {
+        await ordersQueue.close();
+      }
+      await pool.end();
+      process.exit(0);
+    });
+  }
+
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 }
 
 start().catch((err) => {
