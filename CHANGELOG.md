@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0 - 2026-11-10
+
+- Add graceful shutdown handling for the API and queue worker.
+- Update documentation for local setup, commands, and environment variables.
+
 ## 1.7.0 - 2026-07-08
 
 - Add server-rendered storefront service.
