@@ -126,12 +126,24 @@ async function start() {
 
   app.post('/orders', async (req, res, next) => {
     try {
-      const { customer_id, items } = req.body || {};
+      const { customer_id, items, delivery_note, channel } = req.body || {};
       const customerId = parsePositiveInt(customer_id);
       if (!customerId || !Array.isArray(items) || items.length === 0) {
         res.status(400).json({ error: 'customer_id and non-empty items are required' });
         return;
       }
+
+      if (delivery_note !== undefined && delivery_note !== null && typeof delivery_note !== 'string') {
+        res.status(400).json({ error: 'delivery_note must be a string' });
+        return;
+      }
+
+      const orderChannel = channel === undefined ? 'web' : channel;
+      if (orderChannel !== 'web' && orderChannel !== 'app') {
+        res.status(400).json({ error: 'channel must be web or app' });
+        return;
+      }
+      const orderNote = delivery_note ?? null;
 
       const requestedItems = [];
       for (const item of items) {
@@ -175,10 +187,10 @@ async function start() {
         const totalCents = calculateOrderTotal(lineItems);
 
         const { rows: orderRows } = await client.query(
-          `INSERT INTO orders (customer_id, total_cents, status)
-           VALUES ($1, $2, $3)
+          `INSERT INTO orders (customer_id, total_cents, status, delivery_note, channel)
+           VALUES ($1, $2, $3, $4, $5)
            RETURNING id, total_cents, status`,
-          [customerId, totalCents, 'placed'],
+          [customerId, totalCents, 'placed', orderNote, orderChannel],
         );
         createdOrder = orderRows[0];
 
@@ -224,7 +236,7 @@ async function start() {
       }
 
       const { rows: orderRows } = await pool.query(
-        `SELECT id, customer_id, total_cents, status, created_at
+        `SELECT id, customer_id, total_cents, status, delivery_note, channel, created_at
          FROM orders
          WHERE id = $1`,
         [id],
@@ -249,6 +261,8 @@ async function start() {
         customer_id: order.customer_id,
         total_cents: order.total_cents,
         status: order.status,
+        delivery_note: order.delivery_note,
+        channel: order.channel,
         created_at: order.created_at,
         items: itemRows,
       });
