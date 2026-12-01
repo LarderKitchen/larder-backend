@@ -71,10 +71,18 @@ async function start() {
     try {
       const slot = getWeekSlot();
       const { rows } = await pool.query(
-        `SELECT id, name, category, price_cents, week_slot
-         FROM menu_items
-         WHERE active = true AND week_slot = $1
-         ORDER BY category, id`,
+        `SELECT
+           m.id,
+           m.name,
+           m.category,
+           m.price_cents,
+           m.week_slot,
+           array_agg(t.tag ORDER BY t.tag) AS tags
+         FROM menu_items m
+         LEFT JOIN menu_tags t ON t.menu_item_id = m.id
+         WHERE m.active = true AND m.week_slot = $1
+         GROUP BY m.id, m.name, m.category, m.price_cents, m.week_slot
+         ORDER BY m.category, m.id`,
         [slot],
       );
 
@@ -89,6 +97,7 @@ async function start() {
           category: row.category,
           price_cents: row.price_cents,
           week_slot: row.week_slot,
+          tags: row.tags.map((t) => t.trim().toLowerCase()),
         });
       }
 
