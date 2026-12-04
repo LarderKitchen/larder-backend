@@ -18,6 +18,15 @@ function randInt(min, max) {
   return min + Math.floor(Math.random() * (max - min + 1));
 }
 
+const DELIVERY_NOTES = [
+  'Leave by the front door',
+  'Ring the bell twice',
+  'Gate code 4812',
+  'Leave with concierge',
+  'Side porch behind the planter',
+  'Call on arrival',
+];
+
 function buildOrderPayload() {
   const numItems = randInt(1, 3);
   const chosen = new Set();
@@ -28,10 +37,14 @@ function buildOrderPayload() {
     chosen.add(menuItemId);
     items.push({ menu_item_id: menuItemId, qty: randInt(1, 3) });
   }
-  return {
+  const payload = {
     customer_id: randInt(1, 2000),
     items,
   };
+  if (Math.random() < 1 / 3) {
+    payload.delivery_note = DELIVERY_NOTES[randInt(0, DELIVERY_NOTES.length - 1)];
+  }
+  return payload;
 }
 
 async function sendOne() {
