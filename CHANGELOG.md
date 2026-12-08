@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.0 - 2026-12-08
+
+- Add optional delivery notes to orders.
+- Add order channel support (`web` and `app`) to orders.
+- Add menu item tags and include them in the weekly menu response.
+
 ## 1.8.0 - 2026-11-10
 
 - Add graceful shutdown handling for the API and queue worker.
